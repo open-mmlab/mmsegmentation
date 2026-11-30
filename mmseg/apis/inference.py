@@ -66,7 +66,24 @@ def init_model(config: Union[str, Path, Config],
         elif 'CLASSES' in checkpoint.get('meta', {}):
             # < mmseg 1.x
             classes = checkpoint['meta']['CLASSES']
-            palette = checkpoint['meta']['PALETTE']
+            palette = checkpoint['meta'].get('PALETTE')
+            if palette is None:
+                # Some legacy checkpoints produced by custom datasets only
+                # store CLASSES without PALETTE. Infer a palette from the
+                # number of classes instead of raising KeyError.
+                warnings.simplefilter('once')
+                warnings.warn(
+                    'PALETTE is not saved in the checkpoint meta data, '
+                    'palette will be set according to num_classes ')
+                num_classes = model.decode_head.num_classes
+                dataset_name = None
+                for name in dataset_aliases.keys():
+                    if len(get_classes(name)) == num_classes:
+                        dataset_name = name
+                        break
+                if dataset_name is None:
+                    dataset_name = 'cityscapes'
+                palette = get_palette(dataset_name)
             model.dataset_meta = {'classes': classes, 'palette': palette}
         else:
             warnings.simplefilter('once')
