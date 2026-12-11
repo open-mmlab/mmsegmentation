@@ -64,7 +64,7 @@ class KLDivLoss(nn.Module):
             'must have same shape,' \
             f'but got shapes {input.shape} and {target.shape}'
 
-        input = F.softmax(input / self.temperature, dim=1)
+        input = F.log_softmax(input / self.temperature, dim=1)
         target = F.softmax(target / self.temperature, dim=1)
 
         loss = F.kl_div(input, target, reduction='none', log_target=False)
