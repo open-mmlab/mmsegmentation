@@ -76,7 +76,8 @@ class SegLocalVisualizer(Visualizer):
                  **kwargs):
         super().__init__(name, image, vis_backends, save_dir, **kwargs)
         self.alpha: float = alpha
-        self.set_dataset_meta(palette, classes, dataset_name)
+        self.set_dataset_meta(
+            classes=classes, palette=palette, dataset_name=dataset_name)
 
     def _get_center_loc(self, mask: np.ndarray) -> np.ndarray:
         """Get semantic seg center coordinate.
