@@ -16,6 +16,14 @@ from mmseg.visualization import SegLocalVisualizer
 
 class TestSegLocalVisualizer(TestCase):
 
+    def test_constructor_dataset_meta(self):
+        classes = ['background', 'foreground']
+        palette = [[0, 0, 0], [255, 128, 0]]
+        visualizer = SegLocalVisualizer(classes=classes, palette=palette)
+
+        self.assertEqual(visualizer.dataset_meta['classes'], classes)
+        self.assertEqual(visualizer.dataset_meta['palette'], palette)
+
     def test_add_datasample(self):
         h = 10
         w = 12
