@@ -1,4 +1,5 @@
 # Copyright (c) OpenMMLab. All rights reserved.
+import copy
 from collections import defaultdict
 from typing import Sequence, Union
 
@@ -12,9 +13,10 @@ ImageType = Union[str, np.ndarray, Sequence[str], Sequence[np.ndarray]]
 def _preprare_data(imgs: ImageType, model: BaseModel):
 
     cfg = model.cfg
-    for t in cfg.test_pipeline:
-        if t.get('type') == 'LoadAnnotations':
-            cfg.test_pipeline.remove(t)
+    test_pipeline = [
+        copy.deepcopy(t) for t in cfg.test_pipeline
+        if t.get('type') != 'LoadAnnotations'
+    ]
 
     is_batch = True
     if not isinstance(imgs, (list, tuple)):
@@ -22,11 +24,11 @@ def _preprare_data(imgs: ImageType, model: BaseModel):
         is_batch = False
 
     if isinstance(imgs[0], np.ndarray):
-        cfg.test_pipeline[0]['type'] = 'LoadImageFromNDArray'
+        test_pipeline[0]['type'] = 'LoadImageFromNDArray'
 
     # TODO: Consider using the singleton pattern to avoid building
     # a pipeline for each inference
-    pipeline = Compose(cfg.test_pipeline)
+    pipeline = Compose(test_pipeline)
 
     data = defaultdict(list)
     for img in imgs:
