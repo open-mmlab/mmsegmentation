@@ -3,8 +3,10 @@ import os.path as osp
 import shutil
 from unittest import TestCase
 
+import numpy as np
 import torch
 from mmengine.structures import PixelData
+from PIL import Image
 
 from mmseg.evaluation import DepthMetric
 from mmseg.structures import SegDataSample
@@ -83,3 +85,34 @@ class TestDepthMetric(TestCase):
         assert osp.exists('tmp')
         assert osp.isfile('tmp/00000_img.png')
         shutil.rmtree('tmp')
+
+    def test_evaluate_with_no_valid_pixels_in_one_image(self):
+        annotation = osp.join('tests', 'data', 'pseudo_nyu_dataset',
+                              'annotations', 'bookstore_0001d_00001.png')
+        with Image.open(annotation) as image:
+            depth = torch.from_numpy(np.array(image, dtype=np.float32))
+        depth = depth.unsqueeze(0) / 1000
+        pred_depth = depth + 0.25
+        valid = {
+            'gt_depth_map': dict(data=depth),
+            'pred_depth_map': dict(data=pred_depth),
+        }
+        invalid = {
+            'gt_depth_map': dict(data=torch.zeros_like(depth)),
+            'pred_depth_map': dict(data=pred_depth),
+        }
+        metric = DepthMetric(
+            min_depth_eval=0.001, max_depth_eval=10.0, crop_type='nyu_crop')
+        metric.process({}, [valid])
+        expected = metric.compute_metrics(metric.results)
+        self.assertAlmostEqual(expected['rmse'], 0.25)
+
+        metric.results.clear()
+        metric.process({}, [invalid, valid])
+        self.assertEqual(len(metric.results), 2)
+        self.assertEqual(metric.compute_metrics(metric.results), expected)
+
+        metric.results.clear()
+        metric.process({}, [invalid])
+        with self.assertRaisesRegex(ValueError, 'No valid depth pixels'):
+            metric.compute_metrics(metric.results)

@@ -182,6 +182,8 @@ class DepthMetric(BaseMetric):
     def compute_metrics(self, results: list) -> Dict[str, float]:
         """Compute the metrics from processed results.
 
+        Images with no valid depth pixels do not contribute to the averages.
+
         Args:
             results (list): The processed results of each batch.
 
@@ -189,6 +191,9 @@ class DepthMetric(BaseMetric):
             Dict[str, float]: The computed metrics. The keys are the names of
                 the metrics, and the values are corresponding results. The keys
                 are identical with self.metrics.
+
+        Raises:
+            ValueError: If no image has any valid depth pixels.
         """
         logger: MMLogger = MMLogger.get_current_instance()
         if self.format_only:
@@ -197,9 +202,13 @@ class DepthMetric(BaseMetric):
 
         metrics = defaultdict(list)
         for gt_depth, pred_depth in results:
+            if gt_depth.numel() == 0:
+                continue
             for key, value in self._calc_all_metrics(gt_depth,
                                                      pred_depth).items():
                 metrics[key].append(value)
+        if not metrics:
+            raise ValueError('No valid depth pixels remain after masking.')
         metrics = {k: sum(metrics[k]) / len(metrics[k]) for k in self.metrics}
 
         table_data = PrettyTable()
