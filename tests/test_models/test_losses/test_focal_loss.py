@@ -17,7 +17,7 @@ def test_focal_loss_cpu_class_indices(num_classes):
     expected_target = torch.stack([target == c for c in classes], dim=1)
     expected = loss_fn(pred, expected_target.float())
     expected[:, :, 1, 1] = 0
-    torch.testing.assert_close(loss, expected)
+    assert torch.allclose(loss, expected)
 
     loss.sum().backward()
     assert torch.isfinite(pred.grad).all()
