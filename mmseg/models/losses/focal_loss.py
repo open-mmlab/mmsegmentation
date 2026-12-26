@@ -288,9 +288,9 @@ class FocalLoss(nn.Module):
                 if target.dim() == 1:
                     target = F.one_hot(target, num_classes=num_classes + 1)
                     if num_classes == 1:
-                        target = target[:, 1]
+                        target = target[:, 1:]
                     else:
-                        target = target[:, num_classes]
+                        target = target[:, :num_classes]
                 else:
                     valid_mask = (target.argmax(dim=1) != ignore_index).view(
                         -1, 1)
